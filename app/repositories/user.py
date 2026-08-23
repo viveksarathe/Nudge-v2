@@ -2,9 +2,7 @@ import uuid
 from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 
-from app.exceptions import UserAlreadyExistsException
 from app.models.user import User
 from app.schemas.user import UserCreate
 
@@ -26,10 +24,7 @@ class UserRepository:
             password_hash=password_hash
         )
         db.add(db_user)
-        try:
-            db.commit()
-            db.refresh(db_user)
-            return db_user
-        except IntegrityError as err:
-            db.rollback()
-            raise UserAlreadyExistsException("User with this username or email already exists.") from err
+        # Flush pending changes to PostgreSQL within the current transaction
+        db.flush()
+        db.refresh(db_user)
+        return db_user

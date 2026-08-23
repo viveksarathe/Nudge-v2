@@ -1,5 +1,6 @@
 import uuid
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.exceptions import UserAlreadyExistsException, UserNotFoundException
 from app.repositories.user import UserRepository
@@ -18,8 +19,17 @@ class UserService:
         if self.user_repo.get_by_email(db, user_in.email):
             raise UserAlreadyExistsException("Email is already registered")
 
-        # 2. Delegate creation to repository (which catches DB race condition IntegrityErrors)
-        return self.user_repo.create(db, user_in)
+        # 2. Service owns the business transaction (commit on success, rollback on failure)
+        try:
+            user = self.user_repo.create(db, user_in)
+            db.commit()
+            return user
+        except IntegrityError as err:
+            db.rollback()
+            raise UserAlreadyExistsException("User with this username or email already exists.") from err
+        except Exception:
+            db.rollback()
+            raise
 
     def get_user_by_id(self, db: Session, user_id: uuid.UUID) -> UserResponse:
         user = self.user_repo.get_by_id(db, user_id)
