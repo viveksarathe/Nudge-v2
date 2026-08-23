@@ -13,3 +13,13 @@ class UserAlreadyExistsException(AppBaseException):
 class UserNotFoundException(AppBaseException):
     """Raised when a requested user is not found."""
     pass
+
+
+class InvalidCredentialsException(AppBaseException):
+    """Raised when login credentials (email or password) are incorrect."""
+    pass
+
+
+class InvalidTokenException(AppBaseException):
+    """Raised when a JWT is missing, malformed, or expired."""
+    pass

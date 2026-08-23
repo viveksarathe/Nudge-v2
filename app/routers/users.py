@@ -2,8 +2,10 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.deps import get_current_user
 from app.db.database import get_db
 from app.exceptions import UserAlreadyExistsException, UserNotFoundException
+from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse
 from app.services.user import UserService
 
@@ -18,7 +20,7 @@ def create_user(user_in: UserCreate, db: Session = Depends(get_db)):
     except UserAlreadyExistsException as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=exc.message
+            detail=exc.message,
         ) from exc
 
 
@@ -29,5 +31,5 @@ def get_user(user_id: uuid.UUID, db: Session = Depends(get_db)):
     except UserNotFoundException as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=exc.message
+            detail=exc.message,
         ) from exc

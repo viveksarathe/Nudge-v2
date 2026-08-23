@@ -17,14 +17,16 @@ class UserRepository:
     def get_by_email(self, db: Session, email: str) -> Optional[User]:
         return db.scalar(select(User).where(User.email == email))
 
-    def create(self, db: Session, user_in: UserCreate, password_hash: str = "temp_placeholder_hash") -> User:
+    def create(self, db: Session, user_in: UserCreate, password_hash: str) -> User:
         db_user = User(
             username=user_in.username,
             email=user_in.email,
             password_hash=password_hash
         )
         db.add(db_user)
-        # Flush pending changes to PostgreSQL within the current transaction
+        # flush: send INSERT to PostgreSQL within the current transaction,
+        # so db_user gets its generated UUID and timestamps back.
+        # The service decides when to commit().
         db.flush()
         db.refresh(db_user)
         return db_user
